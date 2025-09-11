@@ -19,7 +19,6 @@ public class LoanValidationController {
 
     private final LoanValidationService loanValidationService;
 
-
     // Valida solicitud de préstamo
     // Este endpoint aplica todas las reglas de negocio para determinar la elegibilidad del préstamo
     @PostMapping
