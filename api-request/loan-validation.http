@@ -1,0 +1,15 @@
+###
+POST http://localhost:8082/loan-validations
+Content-Type: application/json
+
+{
+  "monthlySalary": 1000.00,
+  "requestedAmount": 4000.00,
+  "termMonths": 12,
+  "lastLoanDate": "2025-07-01"
+}
+
+
+
+
+###
