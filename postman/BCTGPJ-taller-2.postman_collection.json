@@ -1,0 +1,41 @@
+{
+	"info": {
+		"_postman_id": "492ed295-bf59-47fc-9b7b-fec3dd8f23d3",
+		"name": "BCTGPJ-taller-2",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "13531729"
+	},
+	"item": [
+		{
+			"name": "http://localhost:8082/loan-validations",
+			"request": {
+				"auth": {
+					"type": "noauth"
+				},
+				"method": "POST",
+				"header": [],
+				"body": {
+					"mode": "raw",
+					"raw": "{\r\n  \"monthlySalary\": 2500.00,\r\n  \"requestAmount\": 6000.00,\r\n  \"termMonth\": 24,\r\n  \"lastLoanDate\": \"2025-04-01\"\r\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "http://localhost:8082/loan-validations",
+					"protocol": "http",
+					"host": [
+						"localhost"
+					],
+					"port": "8082",
+					"path": [
+						"loan-validations"
+					]
+				}
+			},
+			"response": []
+		}
+	]
+}
