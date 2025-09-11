@@ -26,10 +26,10 @@ public class LoanValidationController {
     public Mono<ResponseEntity<LoanValidationResult>> validateLoan(
             @Validated @RequestBody LoanValidationRequest request) {
 
-        return Mono.fromCallable(() -> {
-            LoanValidationResult result = loanValidationService.validateLoan(request);
-            return ResponseEntity.ok(result);
-        });
-
+        return loanValidationService.validateLoan(request)
+                .map(ResponseEntity::ok)
+                .onErrorResume(error ->
+                        Mono.just(ResponseEntity.badRequest().build())
+                );
     }
 }

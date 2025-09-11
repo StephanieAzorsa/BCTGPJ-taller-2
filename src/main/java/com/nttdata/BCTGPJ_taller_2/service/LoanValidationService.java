@@ -5,6 +5,7 @@ import com.nttdata.BCTGPJ_taller_2.dto.LoanValidationResult;
 import com.nttdata.BCTGPJ_taller_2.model.RejectionReason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Mono;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -17,25 +18,25 @@ public class LoanValidationService {
 
     private final Clock clock;
 
-    /**
-     * Valida una solicitud de préstamo según todas las reglas de negocio
-     *
-     * @param request solicitud de validación de préstamo
-     * @return resultado de la validación con el estado de elegibilidad y los motivos
-     */
-    public LoanValidationResult validateLoan(LoanValidationRequest request) {
-        List<String> rejectionReasons = new ArrayList<>();
-        Double monthlyPayment = calculateMonthlyPayment(request.getRequestAmount(), request.getTermMonth());
+    // Valida una solicitud de préstamo según todas las reglas de negocio
+    public Mono<LoanValidationResult> validateLoan(LoanValidationRequest request) {
+        return Mono.fromCallable(() -> {
+            List<String> rejectionReasons = new ArrayList<>();
+            Double monthlyPayment = calculateMonthlyPayment(
+                    request.getRequestAmount(),
+                    request.getTermMonth()
+            );
 
-        // Aplicamos todas las validaciones
-        validateRecentLoans(request, rejectionReasons);
-        validateDataIntegrity(request, rejectionReasons);
-        validateLoanTerm(request, rejectionReasons);
-        validatePaymentCapacity(request, monthlyPayment, rejectionReasons);
+            // Aplicamos todas las validaciones
+            validateRecentLoans(request, rejectionReasons);
+            validateDataIntegrity(request, rejectionReasons);
+            validateLoanTerm(request, rejectionReasons);
+            validatePaymentCapacity(request, monthlyPayment, rejectionReasons);
 
-        boolean isEligible = rejectionReasons.isEmpty();
+            boolean isEligible = rejectionReasons.isEmpty();
 
-        return new LoanValidationResult(isEligible, rejectionReasons, monthlyPayment);
+            return new LoanValidationResult(isEligible, rejectionReasons, monthlyPayment);
+        });
     }
 
     // R1: Valida la antigüedad de préstamos
