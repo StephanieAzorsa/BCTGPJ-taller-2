@@ -5,12 +5,13 @@ import com.nttdata.BCTGPJ_taller_2.dto.LoanValidationResult;
 import com.nttdata.BCTGPJ_taller_2.model.RejectionReason;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Clock;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 @RequiredArgsConstructor
@@ -18,65 +19,79 @@ public class LoanValidationService {
 
     private final Clock clock;
 
-    // Valida una solicitud de préstamo según todas las reglas de negocio
+    // Valida una solicitud de préstamo aplicando todas las reglas de negocio.
     public Mono<LoanValidationResult> validateLoan(LoanValidationRequest request) {
-        return Mono.fromCallable(() -> {
-            List<String> rejectionReasons = new ArrayList<>();
-            Double monthlyPayment = calculateMonthlyPayment(
-                    request.getRequestAmount(),
-                    request.getTermMonth()
-            );
+        return Mono.just(request) // creación de un stream reactivo con el request
+                .flatMap(req -> { // Transformación asíncrona a otro Publisher
+                    Double monthlyPayment = calculateMonthlyPayment(
+                            req.getRequestAmount(),
+                            req.getTermMonth()
+                    );
 
-            // Aplicamos todas las validaciones
-            validateRecentLoans(request, rejectionReasons);
-            validateDataIntegrity(request, rejectionReasons);
-            validateLoanTerm(request, rejectionReasons);
-            validatePaymentCapacity(request, monthlyPayment, rejectionReasons);
+                    return validateAllRules(req, monthlyPayment)
+                            .map(reasons -> new LoanValidationResult( // Transformación síncrona dentro del stream
+                                    reasons.isEmpty(),
+                                    reasons,
+                                    monthlyPayment
+                            ));
+                });
+    }
 
-            boolean isEligible = rejectionReasons.isEmpty();
-
-            return new LoanValidationResult(isEligible, rejectionReasons, monthlyPayment);
-        });
+    // Ejecuta todas las validaciones en paralelo y recolecta los resultados
+    private Mono<List<String>> validateAllRules(LoanValidationRequest request,
+                                                Double monthlyPayment) {
+        return Flux.merge(  // Ejecuta validaciones concurrentes
+                        validateRecentLoans(request),
+                        validateDataIntegrity(request),
+                        validateLoanTerm(request),
+                        validatePaymentCapacity(request, monthlyPayment)
+                )
+                .collectList(); // Reduce el stream a una lista
     }
 
     // R1: Valida la antigüedad de préstamos
-    private void validateRecentLoans(LoanValidationRequest request, List<String> rejectionReasons) {
-        if (request.getLastLoanDate() != null) {
-            LocalDate threeMonthsAgo = LocalDate.now(clock).minusMonths(3);
-            if (!request.getLastLoanDate().isBefore(threeMonthsAgo)) {
-                rejectionReasons.add(RejectionReason.HAS_RECENT_LOANS.name());
+    private Mono<String> validateRecentLoans(LoanValidationRequest request) {
+        return Mono.fromSupplier(() -> {
+            if (request.getLastLoanDate() != null) {
+                LocalDate threeMonthsAgo = LocalDate.now(clock).minusMonths(3);
+                if (!request.getLastLoanDate().isBefore(threeMonthsAgo)) {
+                    return RejectionReason.HAS_RECENT_LOANS.name();
+                }
             }
-        }
+            return null;
+        }).filter(Objects::nonNull); // Filtramos los nulls
     }
 
-    // R2: Valida el plazo máximo
-    private void validateLoanTerm(LoanValidationRequest request,
-                                  List<String> rejectionReasons) {
 
-        if (request.getTermMonth() < 1 || request.getTermMonth() > 36) {
-            rejectionReasons.add(RejectionReason.PLAZO_MAXIMO_SUPERADO.name());
-        }
+    // R2: Valida el plazo máximo
+    private Mono<String> validateLoanTerm(LoanValidationRequest request) {
+        return Mono.fromSupplier(() -> {
+            if (request.getTermMonth() < 1 || request.getTermMonth() > 36) {
+                return RejectionReason.PLAZO_MAXIMO_SUPERADO.name();
+            }
+            return null;
+        }).filter(Objects::nonNull);
     }
 
     // R3: Valida la capacidad de pago (simple)
-    private void validatePaymentCapacity(LoanValidationRequest request,
-                                         Double monthlyPayment,
-                                         List<String> rejectionReasons) {
-
-        double maxAllowedPayment = 0.4 * request.getMonthlySalary();
-
-        if (monthlyPayment > maxAllowedPayment) {
-            rejectionReasons.add(RejectionReason.CAPACIDAD_INSUFICIENTE.name());
-        }
+    private Mono<String> validatePaymentCapacity(LoanValidationRequest request, Double monthlyPayment) {
+        return Mono.fromSupplier(() -> {
+            double maxAllowedPayment = 0.4 * request.getMonthlySalary();
+            if (monthlyPayment > maxAllowedPayment) {
+                return RejectionReason.CAPACIDAD_INSUFICIENTE.name();
+            }
+            return null;
+        }).filter(Objects::nonNull);
     }
 
     // R4: Datos válidos -> monthlySalary > 0, requestedAmount > 0
-    private void validateDataIntegrity(LoanValidationRequest request,
-                                       List<String> rejectionReasons) {
-
-        if (request.getMonthlySalary() <= 0 || request.getRequestAmount() <= 0) {
-            rejectionReasons.add(RejectionReason.DATOS_INVALIDOS.name());
-        }
+    private Mono<String> validateDataIntegrity(LoanValidationRequest request) {
+        return Mono.fromSupplier(() -> {
+            if (request.getMonthlySalary() <= 0 || request.getRequestAmount() <= 0) {
+                return RejectionReason.DATOS_INVALIDOS.name();
+            }
+            return null;
+        }).filter(Objects::nonNull);
     }
 
     // Calcula el monto del pago mensual

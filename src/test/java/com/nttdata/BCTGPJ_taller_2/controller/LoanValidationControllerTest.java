@@ -33,7 +33,6 @@ public class LoanValidationControllerTest {
 
     @Test
     void testValidLoanEndpoint() {
-        // Arrange
         LoanValidationResult expectedResult = new LoanValidationResult(
                 true,
                 java.util.Collections.emptyList(),
