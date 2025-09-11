@@ -59,17 +59,41 @@ public class LoanValidationServiceTest {
 
     @Test
     void testRecentLoanApplication() {
+        LoanValidationRequest request = new LoanValidationRequest(
+                2500.0, 6000.0, 24, LocalDate.of(2025, 11, 1));
 
+
+        LoanValidationResult result = loanValidationService.validateLoan(request);
+
+        assertFalse(result.getEligible());
+        assertTrue(result.getReasons().contains("HAS_RECENT_LOANS"));
+        assertEquals(250.0, result.getMonthlyPayment());
     }
 
     @Test
     void testInvalidTermMonths() {
+        LoanValidationRequest request = new LoanValidationRequest(
+                2500.0, 6000.0, 40, LocalDate.of(2025, 1, 1));
 
+
+        LoanValidationResult result = loanValidationService.validateLoan(request);
+
+        assertFalse(result.getEligible());
+        assertTrue(result.getReasons().contains("PLAZO_MAXIMO_SUPERADO"));
+        assertEquals(150.0, result.getMonthlyPayment());
     }
 
     @Test
     void testInsufficientPaymentCapacity() {
+        LoanValidationRequest request = new LoanValidationRequest(
+                100.0, 6000.0, 24, LocalDate.of(2025, 1, 1));
 
+
+        LoanValidationResult result = loanValidationService.validateLoan(request);
+
+        assertFalse(result.getEligible());
+        assertTrue(result.getReasons().contains("CAPACIDAD_INSUFICIENTE"));
+        assertEquals(250.0, result.getMonthlyPayment());
     }
 
     @Test
@@ -100,9 +124,7 @@ public class LoanValidationServiceTest {
         assertTrue(result.getReasons().contains("CAPACIDAD_INSUFICIENTE"));
         assertTrue(result.getReasons().contains("DATOS_INVALIDOS"));
 
-
         assertEquals(10.0, result.getMonthlyPayment());
     }
-
 
 }
