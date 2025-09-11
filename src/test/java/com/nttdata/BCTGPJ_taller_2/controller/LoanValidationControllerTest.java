@@ -9,6 +9,7 @@ import org.springframework.boot.test.autoconfigure.web.reactive.WebFluxTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import reactor.core.publisher.Mono;
 
 import java.time.Clock;
 import java.time.LocalDate;
@@ -45,7 +46,7 @@ public class LoanValidationControllerTest {
                 LocalDate.of(2025, 1, 1));
 
         when(loanValidationService.validateLoan(any(LoanValidationRequest.class)))
-                .thenReturn(expectedResult);
+                .thenReturn(Mono.just(expectedResult));
 
         webTestClient
                 .post()
